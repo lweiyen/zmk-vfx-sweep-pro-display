@@ -107,7 +107,7 @@ endchoice
 
 config CUSTOM_AUX_STATUS_BASE_LAYER_MAX
     int
-    default 1
+    default 4
 
 config CUSTOM_AUX_STATUS_MOUSE_LAYER_INDEX
     int
