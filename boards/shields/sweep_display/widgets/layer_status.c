@@ -18,6 +18,9 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL); // 使用完整路径
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/keymap.h>
 
+// Adjust debounce/delay time in milliseconds
+#define LAYER_UPDATE_DELAY_MS 150
+
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
 struct layer_status_state {
@@ -61,7 +64,25 @@ static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
 ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state,
                             layer_status_update_cb, layer_status_get_state)
 
-ZMK_SUBSCRIPTION(widget_layer_status, zmk_layer_state_changed);
+// Delayable work handler that dispatches the widget update
+static void delayed_layer_work_handler(struct k_work *work) {
+    // Pass NULL because layer_status_get_state queries zmk_keymap_highest_layer_active() directly
+    widget_layer_status_update_cb(NULL);
+}
+
+K_WORK_DELAYABLE_DEFINE(layer_delay_work, delayed_layer_work_handler);
+
+// Standard ZMK_LISTENER to intercept layer events and schedule the timer
+static int delayed_layer_event_listener(const zmk_event_t *eh) {
+    if (as_zmk_layer_state_changed(eh)) {
+        // k_work_reschedule resets the timer if another layer change happens before expiry
+        k_work_reschedule(&layer_delay_work, K_MSEC(LAYER_UPDATE_DELAY_MS));
+    }
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(delayed_layer_listener, delayed_layer_event_listener);
+ZMK_SUBSCRIPTION(delayed_layer_listener, zmk_layer_state_changed);
 
 int zmk_widget_layer_status_init(struct zmk_widget_layer_status *widget,
                                  lv_obj_t *parent) {
