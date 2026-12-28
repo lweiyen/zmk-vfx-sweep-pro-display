@@ -97,8 +97,8 @@ static int aux_status_layout_event_cb(const zmk_event_t *eh) {
   return ZMK_EV_EVENT_BUBBLE;
 }
 
-ZMK_LISTENER(widget_aux_status_layout, aux_status_layout_event_cb);
-ZMK_SUBSCRIPTION(widget_aux_status_layout, zmk_layer_state_changed);
+//ZMK_LISTENER(widget_aux_status_layout, aux_status_layout_event_cb);
+//ZMK_SUBSCRIPTION(widget_aux_status_layout, zmk_layer_state_changed);
 
 int zmk_widget_aux_status_layout_init(
     struct zmk_widget_aux_status_layout *layout) {
