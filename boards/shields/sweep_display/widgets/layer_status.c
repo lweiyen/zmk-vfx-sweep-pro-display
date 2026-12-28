@@ -54,6 +54,7 @@ static void layer_status_update_cb(struct layer_status_state state) {
 }
 
 static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
+  ARG_UNUSED(eh);
   zmk_keymap_layer_index_t index = zmk_keymap_highest_layer_active();
 
   return (struct layer_status_state){
@@ -61,27 +62,27 @@ static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
       .label = zmk_keymap_layer_name(zmk_keymap_layer_index_to_id(index))};
 }
 
-ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state,
-                            layer_status_update_cb, layer_status_get_state)
+//ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state,
+//                            layer_status_update_cb, layer_status_get_state)
 
 // Delayable work handler that dispatches the widget update
 static void delayed_layer_work_handler(struct k_work *work) {
-    // Pass NULL because layer_status_get_state queries zmk_keymap_highest_layer_active() directly
-    widget_layer_status_update_cb(NULL);
+  ARG_UNUSED(work);
+  layer_status_update_cb(layer_status_get_state(NULL));
 }
 
 K_WORK_DELAYABLE_DEFINE(layer_delay_work, delayed_layer_work_handler);
 
 // Standard ZMK_LISTENER to intercept layer events and schedule the timer
-static int delayed_layer_event_listener(const zmk_event_t *eh) {
+static int delayed_layer_status_cb(const zmk_event_t *eh) {
     if (as_zmk_layer_state_changed(eh)) {
         // k_work_reschedule resets the timer if another layer change happens before expiry
-        k_work_reschedule(&layer_delay_work, K_MSEC(LAYER_UPDATE_DELAY_MS));
+        k_work_reschedule_for_queue(zmk_display_work_q(), &layer_delay_work, K_MSEC(LAYER_UPDATE_DELAY_MS));
     }
     return ZMK_EV_EVENT_BUBBLE;
 }
 
-ZMK_LISTENER(delayed_layer_listener, delayed_layer_event_listener);
+ZMK_LISTENER(delayed_layer_listener, delayed_layer_status_cb);
 ZMK_SUBSCRIPTION(delayed_layer_listener, zmk_layer_state_changed);
 
 int zmk_widget_layer_status_init(struct zmk_widget_layer_status *widget,
