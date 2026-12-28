@@ -73,6 +73,10 @@ static void delayed_layer_work_handler(struct k_work *work) {
 
 K_WORK_DELAYABLE_DEFINE(layer_delay_work, delayed_layer_work_handler);
 
+static void widget_layer_status_init(void) {
+  delayed_layer_work_handler(NULL);
+}
+
 // Standard ZMK_LISTENER to intercept layer events and schedule the timer
 static int delayed_layer_status_cb(const zmk_event_t *eh) {
     if (as_zmk_layer_state_changed(eh)) {
